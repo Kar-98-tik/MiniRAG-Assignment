@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Simple RAG Demo</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f7f7f7;
+      padding: 30px;
+      max-width: 900px;
+      margin: auto;
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    section {
+      background: #ffffff;
+      padding: 20px;
+      margin-bottom: 25px;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+
+    input[type="file"],
+    input[type="text"],
+    button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+      font-size: 14px;
+    }
+
+    button {
+      cursor: pointer;
+      background: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 5px;
+    }
+
+    button:hover {
+      background: #1e40af;
+    }
+
+    .box {
+      background: #f1f5f9;
+      padding: 10px;
+      border-radius: 5px;
+      margin-top: 10px;
+      white-space: pre-wrap;
+    }
+
+    .context {
+      border-left: 4px solid #2563eb;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<h1>📄 Simple RAG Demo</h1>
+
+<!-- ================= Upload ================= -->
+<section>
+  <h2>1️⃣ Upload Document</h2>
+
+  <select id="fileType">
+    <option value="pdf">PDF</option>
+    <option value="docx">DOCX</option>
+    <option value="md">Markdown</option>
+  </select>
+
+  <input type="file" id="fileInput" />
+  <button onclick="uploadFile()">Upload</button>
+
+  <div id="uploadStatus" class="box"></div>
+</section>
+
+<!-- ================= Query ================= -->
+<section>
+  <h2>2️⃣ Ask a Question</h2>
+
+  <input
+    type="text"
+    id="queryInput"
+    placeholder="e.g. What factors affect construction project delays?"
+  />
+  <button onclick="askQuestion()">Ask</button>
+</section>
+
+<!-- ================= Results ================= -->
+<section>
+  <h2>3️⃣ Retrieved Context</h2>
+  <div id="contextOutput"></div>
+</section>
+
+<section>
+  <h2>4️⃣ Final Answer</h2>
+  <div id="answerOutput" class="box"></div>
+</section>
+
+<script>
+const API_BASE = "http://127.0.0.1:8000/api"; // change if needed
+
+// ================= Upload =================
+async function uploadFile() {
+  const fileInput = document.getElementById("fileInput");
+  const fileType = document.getElementById("fileType").value;
+  const status = document.getElementById("uploadStatus");
+
+  if (!fileInput.files.length) {
+    status.innerText = "❌ Please select a file";
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append("file", fileInput.files[0]);
+  formData.append("file_type", fileType);
+
+  status.innerText = "⏳ Uploading and processing...";
+
+  try {
+    const res = await fetch(`${API_BASE}/files/upload/`, {
+      method: "POST",
+      body: formData,
+    });
+
+    if (!res.ok) throw new Error("Upload failed");
+
+    status.innerText = "✅ File uploaded and indexed successfully!";
+  } catch (err) {
+    status.innerText = "❌ Error uploading file";
+  }
+}
+
+// ================= Query =================
+async function askQuestion() {
+  const query = document.getElementById("queryInput").value;
+  const contextDiv = document.getElementById("contextOutput");
+  const answerDiv = document.getElementById("answerOutput");
+
+  if (!query) {
+    answerDiv.innerText = "❌ Please enter a question";
+    return;
+  }
+
+  contextDiv.innerHTML = "";
+  answerDiv.innerText = "⏳ Thinking...";
+
+  try {
+    const res = await fetch(`${API_BASE}/rag/query/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query }),
+    });
+
+    const data = await res.json();
+
+    // Display context
+    data.retrieved_context.forEach(ctx => {
+      const div = document.createElement("div");
+      div.className = "box context";
+      div.innerText = ctx;
+      contextDiv.appendChild(div);
+    });
+
+    // Display answer
+    answerDiv.innerText = data.answer;
+
+  } catch (err) {
+    answerDiv.innerText = "❌ Error fetching answer";
+  }
+}
+</script>
+
+</body>
+</html>

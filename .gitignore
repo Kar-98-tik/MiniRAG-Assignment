@@ -1,0 +1,7 @@
+media/
+db.sqlite3
+faiss_index.bin
+faiss_metadata.pkl
+
+**/migrations/*.pyc
+**/migrations/__pycache__/
